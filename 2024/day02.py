@@ -17,6 +17,16 @@ def is_safe(report: list[int]) -> bool:
 
     return monotonic and gradual
 
+def apply_dampener(unsafe_report: list[int]) -> bool:
+    nlevels = len(unsafe_report)
+    for currlevel in range(nlevels):
+        subrep = [r for n, r in enumerate(unsafe_report) if n != currlevel]
+
+        if is_safe(subrep):
+            return True
+
+    return False
+
 if __name__ == '__main__':
     #with open('inputs/example02.txt') as fptr:
     with open('inputs/input02.txt') as fptr:
@@ -26,6 +36,11 @@ if __name__ == '__main__':
         ]
 
     # part 1
-    safes = map(is_safe, reports)
+    safes = [*map(is_safe, reports)]
     nsafe = sum(safes)
     print(nsafe)
+
+    # part 2
+    unsafe_reports = [report[:] for report, safe in zip(reports, safes) if not safe]
+    safes_wdampener = map(apply_dampener, unsafe_reports)
+    print(nsafe + sum(safes_wdampener))
