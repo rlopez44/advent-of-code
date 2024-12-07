@@ -1,94 +1,56 @@
 #!/usr/bin/env python3
 
 import itertools
-from enum import Enum
 from pprint import pprint
 
-class Direction(Enum):
-    NORTH = 1
-    EAST  = 2
-    SOUTH = 3
-    WEST  = 4
+def complex_components(z: complex) -> tuple[int, int]:
+    """Return components of a complex number. Assumes each component is an integer"""
+    return int(z.real), int(z.imag)
 
 class Lab:
     def __init__(self, arena: list[str]) -> None:
         self._arena = [*map(list, arena)]
-        self._guard_direction: Direction = Direction.NORTH
+        self._guard_direction = 1j
 
-        self._guard_loc = [-1, -1]
+        self._guard_loc = -1 + 0j
         for y, row in enumerate(arena):
             for x, c in enumerate(row):
                 if c == '^':
-                    self._guard_loc = [x, y]
+                    self._guard_loc = x - y*1j # lab lives in quadrant IV
 
-        if self._guard_loc == [-1, -1]:
+        if self._guard_loc == -1 + 0j:
             raise ValueError('No guard found in lab map')
 
     @property
     def nvisited(self) -> int:
         return sum(1 for c in itertools.chain(*self._arena) if c == 'X')
 
-    def _turn_guard(self) -> None:
-        """Turn the guard 90 degrees right"""
-        match self._guard_direction:
-            case Direction.NORTH:
-                self._guard_direction = Direction.EAST
-
-            case Direction.EAST:
-                self._guard_direction = Direction.SOUTH
-
-            case Direction.SOUTH:
-                self._guard_direction = Direction.WEST
-
-            case Direction.WEST:
-                self._guard_direction = Direction.NORTH
-
     def _obstruction_ahead(self) -> bool:
         """Check if an obstruction is directly in front of guard"""
-        x, y = self._guard_loc
-        match self._guard_direction:
-            case Direction.NORTH:
-                y -= 1
+        test_loc = self._guard_loc + self._guard_direction
+        x, y = complex_components(test_loc)
 
-            case Direction.EAST:
-                x += 1
-
-            case Direction.SOUTH:
-                y += 1
-
-            case Direction.WEST:
-                x -= 1
-
-        return self._loc_in_bounds([x, y]) and self._arena[y][x] == '#'
+        return self._loc_in_bounds(test_loc) and self._arena[-y][x] == '#'
 
     def _step_guard(self) -> None:
         """Advance guard by one step or turn away from obstruction"""
         if self._obstruction_ahead():
-            self._turn_guard()
+            # turn 90 degrees right
+            self._guard_direction *= -1j
 
-        match self._guard_direction:
-            case Direction.NORTH:
-                self._guard_loc[1] -= 1
+        self._guard_loc += self._guard_direction
 
-            case Direction.EAST:
-                self._guard_loc[0] += 1
-
-            case Direction.SOUTH:
-                self._guard_loc[1] += 1
-
-            case Direction.WEST:
-                self._guard_loc[0] -= 1
-
-    def _loc_in_bounds(self, loc: list[int]) -> bool:
+    def _loc_in_bounds(self, loc: complex) -> bool:
         """Check if the given location is inside the lab"""
         l, h = len(self._arena[0]), len(self._arena)
-        return 0 <= loc[1] < h and 0 <= loc[0] < l
+        x, y = complex_components(loc)
+        return -h < y <= 0 and 0 <= x < l
 
     def simulate(self) -> None:
         """Track guard movements until they leave the lab"""
         while self._loc_in_bounds(self._guard_loc):
-            x, y = self._guard_loc
-            self._arena[y][x] = 'X'
+            x, y = complex_components(self._guard_loc)
+            self._arena[-y][x] = 'X'
             self._step_guard()
 
     def display_lab(self) -> None:
@@ -101,6 +63,5 @@ if __name__ == '__main__':
         arena = [*map(str.strip, fptr)]
 
     lab = Lab(arena)
-
     lab.simulate()
     print(lab.nvisited)
