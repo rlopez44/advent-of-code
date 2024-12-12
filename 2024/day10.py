@@ -6,6 +6,7 @@ def count_paths(
         topo_map: list[list[int]],
         start: tuple[int, int],
         visited: set[tuple[int, int]] | None=None,
+        count_all_paths: bool=False,
 ) -> int:
     if visited is None:
         visited = set()
@@ -24,10 +25,13 @@ def count_paths(
             0 <= compx < w
             and 0 <= compy < l
             and topo_map[compy][compx] == val + 1
-            and comp not in visited
+            and (count_all_paths or comp not in visited)
         ):
             visited.add(comp)
-            num_paths += count_paths(topo_map, start=(compx, compy), visited=visited)
+            num_paths += count_paths(topo_map,
+                                     start=(compx, compy),
+                                     visited=visited,
+                                     count_all_paths=count_all_paths)
 
     return num_paths
 
@@ -43,5 +47,10 @@ if __name__ == '__main__':
         if not n
     ]
 
-    scores = [count_paths(topo_map, loc) for loc in zero_locs]
+    # ----- part 1 -----
+    scores = (count_paths(topo_map, loc) for loc in zero_locs)
+    print(sum(scores))
+
+    # ----- part 2 -----
+    scores = (count_paths(topo_map, loc, count_all_paths=True) for loc in zero_locs)
     print(sum(scores))
