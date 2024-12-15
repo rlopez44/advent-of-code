@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-import re, math
+import re
 
 type vec2 = tuple[int, int]
 type matrix = tuple[vec2, vec2]
@@ -40,10 +40,15 @@ class Machine:
         if not det_a:
             raise ValueError("Can't apply Cramer's rule")
 
-        a = (px*by - py*bx) / det_a
-        b = (py*ax - px*ay) / det_a
+        a = int((px*by - py*bx) / det_a)
+        b = int((py*ax - px*ay) / det_a)
 
-        if not (math.isclose(a, int(a)) or math.isclose(b, int(b))):
+
+        # account for floating point error by verifying
+        # the int-ified solution actually solves the system
+        solx_valid = ax * a + bx * b == px
+        soly_valid = ay * a + by * b == py
+        if not (solx_valid and soly_valid):
             return None
 
         return int(a), int(b)
