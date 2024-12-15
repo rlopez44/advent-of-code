@@ -5,6 +5,8 @@ import re
 type vec2 = tuple[int, int]
 type matrix = tuple[vec2, vec2]
 
+CONVERSION_OFFSET = 10_000_000_000_000
+
 class Machine:
     def __init__(self, a: vec2, b: vec2, prize: vec2) -> None:
         self.a = a
@@ -53,6 +55,18 @@ class Machine:
 
         return int(a), int(b)
 
+
+def total_cost(machines: list[Machine]) -> int:
+    """Calculate total token cost to win all possible prizes"""
+    tot_cost = 0
+    for machine in machines:
+        sol = machine.solve_system()
+        if sol is not None:
+            a, b = sol
+            tot_cost += a*3 + b
+
+    return tot_cost
+
 if __name__ == '__main__':
     pat = re.compile(r'\d+')
     #with open('inputs/example13.txt') as fptr:
@@ -71,11 +85,11 @@ if __name__ == '__main__':
             if not fptr.readline():
                 break
 
-    tot_cost = 0
-    for machine in machines:
-        sol = machine.solve_system()
-        if sol is not None:
-            a, b = sol
-            tot_cost += a*3 + b
+    # ----- part 1 -----
+    print(total_cost(machines))
 
-    print(tot_cost)
+    # ----- part 2 -----
+    for machine in machines:
+        machine.prize = tuple(i+CONVERSION_OFFSET for i in machine.prize)
+
+    print(total_cost(machines))
