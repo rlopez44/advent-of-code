@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-import re
+import functools, re
 
 type vec2 = tuple[int, int]
 
@@ -29,11 +29,11 @@ class Robot:
         return f's(t) = ({self.s0[0]}{self.v_t[0]:+}t, {self.s0[1]}{self.v_t[1]:+}t)'
 
 
-def safety_factor(robots: list[Robot]) -> int:
+def count_quadrants(robots: list[Robot], t: int) -> tuple[int, int, int, int]:
     midx, midy = BOUNDS[0] // 2, BOUNDS[1] // 2
     q1 = q2 = q3 = q4 = 0
     for robot in robots:
-        x, y = robot.s_t(100)
+        x, y = robot.s_t(t)
         if x < midx and y < midy:
             q1 += 1
         elif x > midx and y < midy:
@@ -43,13 +43,13 @@ def safety_factor(robots: list[Robot]) -> int:
         elif x > midx and y > midy:
             q4 += 1
 
-    return q1 * q2 * q3 * q4
-
+    return q1, q2, q3, q4
 
 if __name__ == '__main__':
     #with open('inputs/example14.txt') as fptr:
     with open('inputs/input14.txt') as fptr:
         robots = [Robot.from_spec(line) for line in fptr]
 
-    res = safety_factor(robots)
-    print(res)
+    # ----- part 1 -----
+    qcounts = count_quadrants(robots, t=100)
+    print(functools.reduce(lambda x, y: x*y, qcounts))
