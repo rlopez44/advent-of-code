@@ -3,6 +3,24 @@
 import itertools
 from typing import Iterable
 
+type obstacle = complex
+type obstacle_container = dict[str, list[obstacle]]
+
+def try_move(loc: complex, step: complex, obstacles: obstacle_container) -> bool:
+    new = loc + step
+    if new in obstacles['#']:
+        return False
+
+    possible = True
+    new_is_box = new in obstacles['O']
+    if new_is_box and try_move(new, step, obstacles):
+        idx = obstacles['O'].index(new)
+        obstacles['O'][idx] += step
+    elif new_is_box:
+        possible = False
+
+    return possible
+
 def follow_moves(
     robot: complex,
     obstacles: dict[str, list[complex]],
@@ -20,23 +38,7 @@ def follow_moves(
             case '^':
                 step = -1j
 
-        store = []
-        free_space_found = False
-        curr = robot + step
-        while True:
-            if curr in obstacles['#']:
-                break
-            elif curr in (lst := obstacles['O']):
-                store.append(lst.index(curr))
-                curr += step
-            else:
-                free_space_found = True
-                break
-
-        if free_space_found:
-            for i in store:
-                obstacles['O'][i] += step
-
+        if try_move(loc=robot, step=step, obstacles=obstacles):
             robot += step
 
     return robot
@@ -44,7 +46,7 @@ def follow_moves(
 if __name__ == '__main__':
     #with open('inputs/example15.txt') as fptr:
     with open('inputs/input15.txt') as fptr:
-        obstacles: dict[str, list[complex]] = {'#': [], 'O': []}
+        obstacles: obstacle_container = {'#': [], 'O': []}
 
         robot = -1
         for y, line in enumerate(fptr):
