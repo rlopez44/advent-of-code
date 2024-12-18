@@ -2,6 +2,7 @@
 
 import itertools
 from typing import Iterable
+from pprint import pprint
 
 type obstacle = complex | list[complex]
 type obstacle_container = dict[str, list[obstacle]]
@@ -56,6 +57,36 @@ def double_obstacle_dims(obstacles: obstacle_container) -> None:
         box_r = box_l + 1
         lst[n] = [box_l, box_r]
 
+def get_gps_tot(boxes: list[obstacle], extended: bool=False) -> int:
+    boxiter = boxes if not extended else map(lambda b: b[0], boxes)
+    return int(sum(
+           z.real + 100*z.imag     # pyright: ignore [reportAttributeAccessIssue]
+           for z in boxiter
+        ))
+
+def print_map(robot: complex, obstacles: obstacle_container, extended: bool) -> None:
+    if extended: # part 2
+        pprint([
+            ''.join(['#' if x+y*1j in obstacles['#']
+             else '[' if x+y*1j in map(lambda b: b[0], obstacles['O'])
+             else ']' if x+y*1j in map(lambda b: b[1], obstacles['O'])
+             else '@' if x+y*1j == robot
+             else '.'
+             for x in range(20)
+            ])
+             for y in range(10)
+        ])
+    else:
+        pprint([
+            ''.join(['#' if x+y*1j in obstacles['#']
+             else 'O' if x+y*1j in obstacles['O']
+             else '@' if x+y*1j == robot
+             else '.'
+             for x in range(10)
+            ])
+             for y in range(10)
+        ])
+
 if __name__ == '__main__':
     obstacles: obstacle_container = {'#': [], 'O': []}
 
@@ -80,5 +111,7 @@ if __name__ == '__main__':
         moves = [*itertools.chain(*(line.strip() for line in fptr))]
 
     # ----- part 1 -----
-    robot = follow_moves(robot, obstacles, moves)
-    print(int(sum(z.real + 100*z.imag for z in obstacles['O'])))
+    # want to preserve original state of warehouse for part 2
+    obstacles_p1 = {key: [complex(z) for z in lst] for key, lst in obstacles.items()}
+    follow_moves(robot, obstacles_p1, moves)
+    print(get_gps_tot(obstacles_p1['O']))
