@@ -3,7 +3,7 @@
 import itertools
 from typing import Iterable
 
-type obstacle = complex
+type obstacle = complex | list[complex]
 type obstacle_container = dict[str, list[obstacle]]
 
 def try_move(loc: complex, step: complex, obstacles: obstacle_container) -> bool:
@@ -23,7 +23,7 @@ def try_move(loc: complex, step: complex, obstacles: obstacle_container) -> bool
 
 def follow_moves(
     robot: complex,
-    obstacles: dict[str, list[complex]],
+    obstacles: obstacle_container,
     moves: Iterable[str]
 ) -> complex:
     for move in moves:
@@ -43,11 +43,24 @@ def follow_moves(
 
     return robot
 
+def double_obstacle_dims(obstacles: obstacle_container) -> None:
+    new_walls = []
+    for n, wall in enumerate(lst := obstacles['#']):
+        lst[n] += wall.real # pyright: ignore [reportAttributeAccessIssue, reportOperatorIssue]
+        new_walls.append(lst[n] + 1) # pyright: ignore [reportOperatorIssue]
+
+    obstacles['#'].extend(new_walls)
+
+    for n, box in enumerate(lst := obstacles['O']):
+        box_l = box + box.real # pyright: ignore [reportAttributeAccessIssue, reportOperatorIssue]
+        box_r = box_l + 1
+        lst[n] = [box_l, box_r]
+
 if __name__ == '__main__':
+    obstacles: obstacle_container = {'#': [], 'O': []}
+
     #with open('inputs/example15.txt') as fptr:
     with open('inputs/input15.txt') as fptr:
-        obstacles: obstacle_container = {'#': [], 'O': []}
-
         robot = -1
         for y, line in enumerate(fptr):
             line = line.strip()
