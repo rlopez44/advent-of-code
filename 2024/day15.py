@@ -1,13 +1,51 @@
 #!/usr/bin/env python3
 
-import itertools
+import collections, itertools
 from typing import Iterable
 from pprint import pprint
 
 type obstacle = complex | list[complex]
 type obstacle_container = dict[str, list[obstacle]]
 
-def try_move(loc: complex, step: complex, obstacles: obstacle_container) -> bool:
+def try_move_extended(
+    loc: complex,
+    step: complex,
+    obstacles: obstacle_container
+) -> bool:
+    new = loc + step
+    boxes = obstacles['O']
+    boxes_flat = [*itertools.chain(*boxes)]
+
+    if new not in boxes_flat and new not in obstacles['#']:
+        return True
+    elif new in obstacles['#']:
+        return False
+
+    idx = boxes_flat.index(new) // 2
+    boxes_to_move = {idx}
+    queue = collections.deque([idx])
+    while queue:
+        curr = queue.popleft()
+        for loc in boxes[curr]:
+            new = loc + step
+            if new in boxes_flat:
+                if (idx := boxes_flat.index(new) // 2) not in boxes_to_move:
+                    boxes_to_move.add(idx)
+                    queue.append(idx)
+            elif new in obstacles['#']:
+                return False
+
+    for idx in boxes_to_move:
+        boxes[idx][0] += step
+        boxes[idx][1] += step
+
+    return True
+
+def try_move(
+    loc: complex,
+    step: complex,
+    obstacles: obstacle_container
+) -> bool:
     new = loc + step
     if new in obstacles['#']:
         return False
@@ -16,7 +54,7 @@ def try_move(loc: complex, step: complex, obstacles: obstacle_container) -> bool
     new_is_box = new in obstacles['O']
     if new_is_box and try_move(new, step, obstacles):
         idx = obstacles['O'].index(new)
-        obstacles['O'][idx] += step
+        obstacles['O'][idx] += step # pyright: ignore [reportOperatorIssue]
     elif new_is_box:
         possible = False
 
@@ -25,7 +63,8 @@ def try_move(loc: complex, step: complex, obstacles: obstacle_container) -> bool
 def follow_moves(
     robot: complex,
     obstacles: obstacle_container,
-    moves: Iterable[str]
+    moves: Iterable[str],
+    extended: bool=False
 ) -> complex:
     for move in moves:
         step = 0
@@ -39,7 +78,8 @@ def follow_moves(
             case '^':
                 step = -1j
 
-        if try_move(loc=robot, step=step, obstacles=obstacles):
+        move_func = try_move_extended if extended else try_move
+        if move_func(loc=robot, step=step, obstacles=obstacles):
             robot += step
 
     return robot
@@ -91,6 +131,7 @@ if __name__ == '__main__':
     obstacles: obstacle_container = {'#': [], 'O': []}
 
     #with open('inputs/example15.txt') as fptr:
+    #with open('inputs/example15s.txt') as fptr:
     with open('inputs/input15.txt') as fptr:
         robot = -1
         for y, line in enumerate(fptr):
@@ -115,3 +156,9 @@ if __name__ == '__main__':
     obstacles_p1 = {key: [complex(z) for z in lst] for key, lst in obstacles.items()}
     follow_moves(robot, obstacles_p1, moves)
     print(get_gps_tot(obstacles_p1['O']))
+
+    # ----- part 2 -----
+    double_obstacle_dims(obstacles)
+    robot += robot.real
+    robot = follow_moves(robot, obstacles, moves, extended=True)
+    print(get_gps_tot(obstacles['O'], extended=True))
