@@ -6,7 +6,7 @@ DIRECTIONS = (1, 1j, -1, -1j)
 
 ANGLES = {z: 90*n for n, z in enumerate(DIRECTIONS)}
 
-def traverse_maze(maze: list[str], start: complex, end: complex) -> int:
+def traverse_maze(maze: list[str], start: complex, end: complex) -> tuple[int, int]:
     dists: dict[mstate, int] = {
         (x + y*1j, direction): -1
         for y, row in enumerate(maze)
@@ -16,9 +16,11 @@ def traverse_maze(maze: list[str], start: complex, end: complex) -> int:
     }
     dists[(start, 1)] = 0 # start facing east
 
+    # track all shortest paths along the graph
+    paths: dict[mstate, list[mstate]] = {}
+
     vertices = {*dists}
 
-    min_dist = -1
     while vertices:
         vertex = (-1, -1)
         dist = -1
@@ -33,10 +35,6 @@ def traverse_maze(maze: list[str], start: complex, end: complex) -> int:
 
         vertices.remove(vertex)
 
-        if vertex[0] == end:
-            min_dist = dist
-            break
-
         vpos, vdir = vertex
         for dir in DIRECTIONS:
             if (neighbor := (vpos + dir, dir)) in vertices:
@@ -49,8 +47,29 @@ def traverse_maze(maze: list[str], start: complex, end: complex) -> int:
                 curr_dist = dists[vertex] + edge
                 if dists[neighbor] == -1 or curr_dist < dists[neighbor]:
                     dists[neighbor] = curr_dist
+                    # new shortest path found, previous path is now invalid
+                    paths[neighbor] = [vertex]
+                elif dists[neighbor] != -1 and curr_dist == dists[neighbor]:
+                    # a new path through `neighbor` with same current shortest distance
+                    paths[neighbor].append(vertex)
 
-    return min_dist
+    min_dist = min(
+        dist for dir in DIRECTIONS
+        if (dist := dists[(end, dir)]) != -1
+    )
+
+    unique_tiles: set[complex] = set([end, start])
+
+    # backwards walk from `end` to count tiles on shortest paths
+    queue = [state for dir in DIRECTIONS if dists[state := (end, dir)] == min_dist]
+    while queue:
+        curr = queue.pop(0)
+        if curr[0] != start:
+            unique_tiles.add(curr[0])
+            neighbors = [state for state in paths[curr]]
+            queue.extend(neighbors)
+
+    return min_dist, len(unique_tiles)
 
 if __name__ == '__main__':
     #with open('inputs/example16.txt') as fptr:
@@ -70,4 +89,5 @@ if __name__ == '__main__':
     if start is None or end is None:
         raise ValueError('No start or end to maze found')
 
-    print(traverse_maze(maze, start=start, end=end))
+    # ----- part 1 and 2 -----
+    print(*traverse_maze(maze, start=start, end=end), sep='\n')
