@@ -11,7 +11,7 @@ class Computer:
         self.pc = 0
         self.program = program
         self.halted = False
-        self.has_output = False
+        self.output = []
 
     @classmethod
     def from_spec(cls, spec: list[str]) -> Self:
@@ -22,6 +22,9 @@ class Computer:
 
         program = [int(val) for val in re.findall(r'\d', spec[-1])]
         return cls(**registers, program=program)
+
+    def flush_output(self) -> str:
+        return ','.join(map(str, self.output))
 
     def get_combo(self, operand: int) -> int:
         match operand:
@@ -66,9 +69,7 @@ class Computer:
 
             case 5: # out
                 out = self.get_combo(operand) & 0x7
-                s = f',{out}' if self.has_output else out
-                print(s, end='')
-                self.has_output = True
+                self.output.append(out)
 
             case 6: # bdv
                 self.b = self.a // 2**self.get_combo(operand)
@@ -85,4 +86,4 @@ if __name__ == '__main__':
     vm = Computer.from_spec(spec)
     while not vm.halted:
         vm.step()
-    print()
+    print(vm.flush_output())
