@@ -1,5 +1,12 @@
 # Advent of Code inputs
-inputs/
+**/inputs/
+**/input/
+input_*.txt
+
+# Rust
+Cargo.lock
+debug/
+target/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
