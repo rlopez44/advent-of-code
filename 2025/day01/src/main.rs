@@ -43,26 +43,51 @@ impl fmt::Display for Rotation {
     }
 }
 
+fn modulo(num: i32, mod_: i32) -> i32 {
+    // we need modulo, not remainder (only really a problem for negative numbers)
+    ((num % mod_) + mod_) % mod_
+}
+
+fn count_zeroes<'a>(rotations: impl Iterator<Item = &'a Rotation>, all_zeroes: bool) -> u32 {
+    let mut zeroes: u32 = 0;
+
+    let mut pos: i32 = 50;
+    for rot in rotations {
+        let mut shift = rot.clicks as i32;
+
+        if all_zeroes {
+            let click: i32 = if !rot.positive { -1 } else { 1 };
+            for _ in 1..=shift {
+                pos = modulo(pos + click, NUM_CLICKS);
+                if pos == 0 {
+                    zeroes += 1;
+                }
+            }
+        } else {
+            if !rot.positive {
+                shift *= -1;
+            }
+
+            pos = modulo(pos + shift, NUM_CLICKS);
+
+            if pos == 0 {
+                zeroes += 1;
+            }
+        }
+    }
+
+    zeroes
+}
+
 fn main() {
+    //let input_file = "./input_example.txt";
     let input_file = "./input_actual.txt";
     let lines = aoc_util::input_to_iter(input_file);
     let rotations: Vec<_> = lines.map(|s| Rotation::from_spec(&s)).collect();
 
-    let mut pos: i32 = 50;
-    let mut zeroes: i32 = 0;
-    for rot in rotations.iter() {
-        let mut shift = rot.clicks as i32;
-        if !rot.positive {
-            shift *= -1;
-        }
+    // part 1
+    println!("{}", count_zeroes(rotations.iter(), false));
 
-        // we need modulo, not remainder (only really a problem for negative numbers)
-        pos = (((pos + shift) % NUM_CLICKS) + NUM_CLICKS) % NUM_CLICKS;
-
-        if pos == 0 {
-            zeroes += 1;
-        }
-    }
-
-    println!("{}", zeroes);
+    // part 2
+    println!("{}", count_zeroes(rotations.iter(), true));
 }
