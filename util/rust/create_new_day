@@ -13,6 +13,6 @@ script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
 
 cd "${script_dir}/../.."
 mkdir -p "${year}"
-cargo new "${package_dir}"
+cargo new --vcs none "${package_dir}"
 echo 'aoc_util = {path = "../../util/rust/aoc_util"}' >> "${package_dir}/Cargo.toml"
 echo "Created $year day $day_number ($(realpath -- "$(pwd)/${package_dir}"))"
