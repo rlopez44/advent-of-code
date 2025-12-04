@@ -9,10 +9,46 @@ fn is_invalid_id(id: &str, part_one: bool) -> bool {
             return false;
         }
 
+        // if pattern repeats exactly twice then the two
+        // halves of the ID must equal each other
         let (left, right) = id.split_at(n_digits / 2);
         left == right
     } else {
-        // TODO
+        /*
+         * Paterns must start with first digit of ID, so
+         * use pointer that walks the digits until we find
+         * a repeat of the first digit. Let N be the number
+         * of digits walked so far, not including the current
+         * digit (equal to the index of the current digit).
+         *
+         * Check the following:
+         *     1. Length of ID is divisible by N
+         *     2. First N digits is repeated through end of ID
+         *
+         * If both conditions are true, the number is invalid.
+         * Otherwise, continue walking the pointer and increasing
+         * N until next repeat of first digit, then re-check
+         * the two conditions. If all digits are walked by the
+         * pointer before both conditions are met then the digit
+         * is valid.
+         */
+        let mut idx: usize = 0;
+        let digits = id.as_bytes();
+        while idx < n_digits - 1 {
+            idx += 1;
+
+            'pattern_check: {
+                if digits[idx] == digits[0] && n_digits % idx == 0 {
+                    for offset in (idx..n_digits).step_by(idx) {
+                        if digits[..idx] != digits[offset..offset + idx] {
+                            break 'pattern_check;
+                        }
+                    }
+                    return true;
+                }
+            }
+        }
+
         false
     }
 }
@@ -65,6 +101,10 @@ fn main() {
     };
 
     // part 1
-    let result = count_invalid_ids(&input, true);
+    let mut result = count_invalid_ids(&input, true);
+    println!("{}", result);
+
+    // part 2
+    result = count_invalid_ids(&input, false);
     println!("{}", result);
 }
