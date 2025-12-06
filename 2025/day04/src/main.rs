@@ -1,7 +1,8 @@
 use aoc_util;
 
-fn count_accessible_rolls(diagram: &[Vec<char>]) -> u32 {
-    let mut total = 0;
+fn find_accessible_rolls(diagram: &[Vec<char>]) -> Vec<(usize, usize)> {
+    let mut accessible_rolls = Vec::new();
+
     for (i, row) in diagram.iter().enumerate() {
         for (j, char) in row.iter().enumerate() {
             if *char != '@' {
@@ -38,23 +39,36 @@ fn count_accessible_rolls(diagram: &[Vec<char>]) -> u32 {
                     }
                 }
 
-                total += 1;
+                accessible_rolls.push((i, j));
             }
         }
     }
 
-    total
+    accessible_rolls
 }
 
 fn main() {
     //let input_file = "./input_example.txt";
     let input_file = "./input_actual.txt";
 
-    let input: Vec<Vec<char>> = aoc_util::input_to_iter(input_file)
+    let mut input: Vec<Vec<char>> = aoc_util::input_to_iter(input_file)
         .map(|l| l.chars().collect())
         .collect();
 
     // part 1
-    let result = count_accessible_rolls(&input);
-    println!("{}", result);
+    let mut accessible_rolls = find_accessible_rolls(&input);
+    println!("{}", accessible_rolls.len());
+
+    // part 2
+    let mut total_removed = 0;
+    while accessible_rolls.len() != 0 {
+        for (i, j) in &accessible_rolls {
+            input[*i][*j] = '.';
+        }
+
+        total_removed += accessible_rolls.len();
+        accessible_rolls = find_accessible_rolls(&input);
+    }
+
+    println!("{}", total_removed);
 }
