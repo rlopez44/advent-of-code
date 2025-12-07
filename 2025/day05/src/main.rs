@@ -1,18 +1,24 @@
 use aoc_util;
 
-fn get_id_ranges(input: &mut impl Iterator<Item=String>) -> Vec<(u64, u64)> {
+fn get_id_ranges(input: &mut impl Iterator<Item = String>) -> Vec<(u64, u64)> {
     let mut fresh_items = Vec::new();
-    while let Some(line) = input.next() && line != "" {
-        match line.split('-').map(|c| match c.parse() {
-            Ok(n) => n,
-            Err(err) => {
-                eprintln!("Error parsing fresh ID ranges: {}", err);
-                std::process::exit(1);
-            }
-        }).collect::<Vec<u64>>()[..] {
+    while let Some(line) = input.next()
+        && line != ""
+    {
+        match line
+            .split('-')
+            .map(|c| match c.parse() {
+                Ok(n) => n,
+                Err(err) => {
+                    eprintln!("Error parsing fresh ID ranges: {}", err);
+                    std::process::exit(1);
+                }
+            })
+            .collect::<Vec<u64>>()[..]
+        {
             [start, stop] => {
                 fresh_items.push((start, stop));
-            },
+            }
             _ => {
                 eprintln!("ID range specified incorrectly: {}", line);
                 std::process::exit(1);
@@ -31,13 +37,15 @@ fn main() {
 
     let fresh_items = get_id_ranges(&mut input);
 
-    let items: Vec<_> = input.map(|line| match line.parse::<u64>() {
-        Ok(n) => n,
-        Err(err) => {
-            eprintln!("Error parsing ingredient ID: {}", err);
-            std::process::exit(1);
-        }
-    }).collect();
+    let items: Vec<_> = input
+        .map(|line| match line.parse::<u64>() {
+            Ok(n) => n,
+            Err(err) => {
+                eprintln!("Error parsing ingredient ID: {}", err);
+                std::process::exit(1);
+            }
+        })
+        .collect();
 
     // part 1
     let mut num_fresh = 0;
