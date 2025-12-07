@@ -1,4 +1,5 @@
 use aoc_util;
+use std::cmp::max;
 
 fn get_id_ranges(input: &mut impl Iterator<Item = String>) -> Vec<(u64, u64)> {
     let mut fresh_items = Vec::new();
@@ -29,13 +30,43 @@ fn get_id_ranges(input: &mut impl Iterator<Item = String>) -> Vec<(u64, u64)> {
     fresh_items
 }
 
+fn merge_ranges(ranges: &mut [(u64, u64)]) -> Vec<(u64, u64)> {
+    ranges.sort();
+    let mut reduced_ranges = Vec::new();
+
+    let mut curr = ranges[0];
+    let mut i: usize = 1;
+    while i < ranges.len() {
+        let other = ranges[i];
+
+        if curr.1 < other.0 {
+            // no overlap
+            reduced_ranges.push(curr);
+            curr = other;
+        } else if curr.0 <= other.0 && other.0 <= curr.1 {
+            // overlap, partial or full
+            curr = (curr.0, max(curr.1, other.1));
+
+            // don't push because it could overlap with next range
+            // unless this is the last range in the list
+            if i == ranges.len() - 1 {
+                reduced_ranges.push(curr);
+            }
+        }
+
+        i += 1;
+    }
+
+    reduced_ranges
+}
+
 fn main() {
     //let input_file = "./input_example.txt";
     let input_file = "./input_actual.txt";
 
     let mut input = aoc_util::input_to_iter(input_file);
 
-    let fresh_items = get_id_ranges(&mut input);
+    let mut fresh_items = get_id_ranges(&mut input);
 
     let items: Vec<_> = input
         .map(|line| match line.parse::<u64>() {
@@ -59,4 +90,10 @@ fn main() {
         }
     }
     println!("{:?}", num_fresh);
+
+    let n_fresh_ids: u64 = merge_ranges(&mut fresh_items)
+        .into_iter()
+        .map(|range| range.1 - range.0 + 1)
+        .sum();
+    println!("{:?}", n_fresh_ids);
 }
