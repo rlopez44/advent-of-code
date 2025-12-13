@@ -1,5 +1,5 @@
 use aoc_util;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, PartialEq, Eq, Hash, Clone, Copy)]
 struct Pos(usize, usize);
@@ -10,7 +10,39 @@ impl Pos {
     }
 }
 
-fn count_beam_splits(manifold: &[Vec<char>], start_loc: Pos) -> u32 {
+fn count_beam_paths(cache: &mut HashMap<Pos, u64>, manifold: &[Vec<char>], start_loc: Pos) -> u64 {
+    if let Some(n) = cache.get(&start_loc) {
+        return *n;
+    }
+
+    let Pos(x, y) = start_loc;
+    if y == manifold.len() - 1 {
+        cache.insert(start_loc, 1);
+        return 1;
+    }
+
+    let mut total = 0;
+    let c = manifold[y][x];
+
+    if c == '^' {
+        // split occurs, check if each new
+        // beam is still in the manifold
+        if x > 0 {
+            total += count_beam_paths(cache, manifold, Pos(x - 1, y));
+        }
+
+        if x < manifold[0].len() - 1 {
+            total += count_beam_paths(cache, manifold, Pos(x + 1, y));
+        }
+    } else {
+        total += count_beam_paths(cache, manifold, Pos(x, y + 1));
+    }
+
+    cache.insert(start_loc, total);
+    total
+}
+
+fn count_beam_splits(manifold: &[Vec<char>], start_loc: Pos) -> u64 {
     // DFS, essentially
     let mut beams = vec![start_loc];
     let mut visited = HashSet::new();
@@ -74,4 +106,9 @@ fn main() {
     // part 1
     let splits = count_beam_splits(&input, start_loc);
     println!("{}", splits);
+
+    // part 2
+    let mut cache: HashMap<Pos, u64> = HashMap::new();
+    let paths = count_beam_paths(&mut cache, &input, start_loc);
+    println!("{}", paths);
 }
