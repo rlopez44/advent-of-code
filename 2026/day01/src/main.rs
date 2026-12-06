@@ -30,4 +30,7 @@ fn main() {
 
     // part 1 solution
     println!("{:?}", result.iter().rev().take(3).product::<u64>());
+
+    // part 2 solution
+    println!("{:?}", result.iter().take(3).product::<u64>());
 }
